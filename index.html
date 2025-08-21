@@ -1,0 +1,235 @@
+<!--
+  Harmless Fake Console Prank
+  ---------------------------------
+  ✅ Browser-only, no downloads, no control locking
+  ✅ Esc OR "Exit Prank" closes immediately
+  ✅ For fun with consent; do not impersonate real system alerts
+
+  How to use:
+  1) Save this as prank.html and open in a browser.
+  2) It will start the animation automatically when opened.
+  3) Customize messages in PRANK_SCRIPT below.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🔒 Security Scan Console</title>
+  <style>
+    :root{
+      --bg:#050505; --grid:#0a0a0a; --fg:#c3f8c8; --muted:#77c777; --accent:#00ff88; --error:#ff3b3b; --warn:#ffd166;
+      --shadow: 0 10px 30px rgba(0,0,0,.5);
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+    .wrap{position:relative;min-height:100%;display:flex;align-items:center;justify-content:center;}
+
+    /* Matrix background */
+    canvas#matrix{position:fixed;inset:0;z-index:0;filter:contrast(120%) brightness(85%);}
+
+    .console{
+      position:relative;z-index:1;width:min(960px,92vw);min-height:60vh;background:linear-gradient(180deg,rgba(15,15,15,.9),rgba(8,8,8,.95));
+      border:1px solid #0f2819;border-radius:18px;box-shadow:var(--shadow);overflow:hidden;
+    }
+    .titlebar{
+      display:flex;align-items:center;gap:.5rem;padding:.6rem .9rem;border-bottom:1px solid #11331f;background:linear-gradient(180deg,#0d1e15,#0a1711);
+    }
+    .dot{width:12px;height:12px;border-radius:50%;}
+    .dot.red{background:#ff5f58;}
+    .dot.yellow{background:#ffbd2e;}
+    .dot.green{background:#28c840;}
+    .title{margin-left:.5rem;opacity:.8}
+
+    .screen{padding:14px 16px 100px;line-height:1.4; font-size:14px;}
+    .line{white-space:pre-wrap;word-break:break-word}
+    .cursor{display:inline-block;width:8px;background:var(--accent);margin-left:2px;animation:blink 1s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    .controls{position:absolute;inset:auto 0 0 0;display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid #10331f;background:#08110dcc;backdrop-filter:blur(2px)}
+    .left, .right{display:flex;gap:.5rem;align-items:center}
+
+    button{cursor:pointer;border:none;border-radius:12px;padding:10px 14px;background:#0f261b;color:var(--fg);box-shadow:var(--shadow);font-weight:600}
+    button:hover{background:#123021}
+    button.primary{background:linear-gradient(180deg,#0ed48a,#07b06f);color:#012315}
+    button.primary:hover{filter:saturate(120%)}
+
+    .bar{width:min(520px,60vw);height:10px;border-radius:10px;background:#0b1a13;overflow:hidden;border:1px solid #12492f}
+    .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#61ffca);transition:width .25s ease}
+
+    /* Fake error modal (clearly stylized) */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:2;background:rgba(0,0,0,.6)}
+    .modal.show{display:flex}
+    .card{width:min(520px,92vw);background:#140707;border:1px solid #3a0b0b;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+    .card h3{margin:0;padding:16px;border-bottom:1px solid #3a0b0b;background:linear-gradient(180deg,#220c0c,#170707);color:#ffd2d2}
+    .card .content{padding:16px;color:#ffb9b9}
+    .glitch{color:var(--error);font-weight:700;text-shadow:2px 0 0 #ff8a8a,-2px 0 0 #ff8a8a;animation:gl 1s infinite}
+    @keyframes gl{0%,100%{transform:skewX(0)} 20%{transform:skewX(6deg)} 40%{transform:skewX(-6deg)} 60%{transform:skewX(3deg)} 80%{transform:skewX(-3deg)}}
+
+    .footer-note{position:fixed;right:10px;bottom:10px;opacity:.5;font-size:12px}
+  </style>
+</head>
+<body>
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="console" role="region" aria-label="Fake console animation">
+      <div class="titlebar">
+        <span class="dot red" aria-hidden="true"></span>
+        <span class="dot yellow" aria-hidden="true"></span>
+        <span class="dot green" aria-hidden="true"></span>
+        <span class="title">Security Scan Console — Demo</span>
+      </div>
+      <div id="screen" class="screen" aria-live="polite"></div>
+      <div class="controls">
+        <div class="left">
+          <button id="exit">LOl<></button>
+        </div>
+        <div class="right">
+          <div class="bar" aria-label="Progress"><i id="progress"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="mhd">
+    <div class="card">
+      <h3 id="mhd">Stylized Error</h3>
+      <div class="content">
+        <p><span class="glitch">Warning:</span> Suspicious activity pattern detected. Initiating visual demo sequence…</p>
+        <p>This is a harmless browser animation for fun. Press <strong>Esc</strong> or push <strong>Exit Prank</strong> to close.</p>
+        <div style="display:flex;gap:.5rem;margin-top:10px">
+          <button id="modal-close"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">Harmless demo • no system changes • ESC to exit</div>
+
+  <script>
+    // ----------------------- CONFIGURABLE SCRIPT -----------------------
+    const PRANK_SCRIPT = [
+      { t: 400,  line: '[OK] Connected to node: edge-gw-07' },
+      { t: 800,  line: '[OK] TLS handshake complete' },
+      { t: 1200, line: '[..] Enumerating local storage keys…' },
+      { t: 1600, line: '[OK] Found 12 keys — hashing fingerprints' },
+      { t: 2000, line: '[..] Scanning open tabs…' },
+      { t: 2400, line: '[OK] Collected telemetry (demo data only)' },
+      { t: 2800, line: '[..] Evaluating risk profile…' },
+      { t: 3400, line: '[WARN] Unusual click pattern detected' },
+      { t: 4200, line: '[INFO] Triggering visual alert (prank)' },
+      { t: 5200, line: '================= SUMMARY =================' },
+      { t: 5600, line: 'Files affected: 0 (this is a prank)' },
+      { t: 6000, line: 'System changes: none' },
+      { t: 6400, line: 'Exit any time: press Esc or click Exit' },
+      { t: 7400, line: '===========================================' },
+    ];
+    const TOTAL_RUNTIME_MS = 12000; // entire sequence duration before reveal
+
+    // ----------------------- MATRIX BACKGROUND ------------------------
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    let w, h, cols, ypos;
+    function resize(){
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      cols = Math.floor(w/14);
+      ypos = Array(cols).fill(0);
+    }
+    window.addEventListener('resize', resize); resize();
+    function matrix(){
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = '#1cff95';
+      ctx.font = '14px monospace';
+      ypos.forEach((y, ind)=>{
+        const text = String.fromCharCode(0x30A0 + Math.random()*96);
+        const x = ind*14;
+        ctx.fillText(text, x, y);
+        if(y>100+Math.random()*10000) ypos[ind]=0; else ypos[ind] = y + 14;
+      });
+      requestAnimationFrame(matrix);
+    }
+    matrix();
+
+    // ----------------------- CONSOLE TYPER ----------------------------
+    const screen = document.getElementById('screen');
+    const progress = document.getElementById('progress');
+    const exitBtn = document.getElementById('exit');
+    const modal = document.getElementById('modal');
+    const modalClose = document.getElementById('modal-close');
+
+    let started = false; let revealTimer; let scriptTimers = [];
+
+    function appendLine(text){
+      const div = document.createElement('div');
+      div.className = 'line';
+      screen.appendChild(div);
+      typeText(div, text, 4);
+      screen.scrollTop = screen.scrollHeight;
+    }
+
+    function typeText(el, text, speed=2){
+      let i=0; const cursor = document.createElement('span'); cursor.className='cursor'; el.appendChild(cursor);
+      const id = setInterval(()=>{
+        if(i<text.length){
+          cursor.insertAdjacentText('beforebegin', text[i++]);
+          screen.scrollTop = screen.scrollHeight;
+        }else{ clearInterval(id); cursor.remove(); }
+      }, speed);
+    }
+
+    function setProgress(p){ progress.style.width = Math.max(0, Math.min(100, p)) + '%'; }
+
+    function runSequence(){
+      if(started) return; started = true; screen.innerHTML=''; setProgress(0);
+
+      // show the stylized modal briefly (clearly labeled as prank)
+      setTimeout(()=> modal.classList.add('show'), 800);
+      setTimeout(()=> modal.classList.remove('show'), 5400);
+
+      // schedule console lines
+      PRANK_SCRIPT.forEach(step=>{
+        const id = setTimeout(()=> appendLine(step.line), step.t);
+        scriptTimers.push(id);
+      });
+
+      // progress animation
+      const t0 = performance.now();
+      function tick(now){
+        if(!started) return; // exited
+        const elapsed = now - t0;
+        setProgress((elapsed / TOTAL_RUNTIME_MS) * 100);
+        if(elapsed < TOTAL_RUNTIME_MS){
+          requestAnimationFrame(tick);
+        }
+      }
+      requestAnimationFrame(tick);
+
+      // final reveal
+      revealTimer = setTimeout(()=>{
+        appendLine('');
+        appendLine('>>> Relax — this was a friendly demo. No files touched.');
+        appendLine('>>> Press Esc or click Exit Prank to close.');
+        setProgress(100);
+        started = false;
+      }, TOTAL_RUNTIME_MS);
+    }
+
+    function exitPrank(){
+      // cleanup timers
+      scriptTimers.forEach(id=>clearTimeout(id)); scriptTimers=[];
+      clearTimeout(revealTimer);
+      started = false; setProgress(0);
+      screen.innerHTML = '<div class="line">Session ended. Have a nice day! This Prank hahahahaha😄</div>';
+      modal.classList.remove('show');
+    }
+
+    exitBtn.addEventListener('click', exitPrank);
+    modalClose.addEventListener('click', ()=> modal.classList.remove('show'));
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') exitPrank(); });
+
+    // Auto-start sequence when page loads
+    window.addEventListener('load', runSequence);
+  </script>
+</body>
+</html>
